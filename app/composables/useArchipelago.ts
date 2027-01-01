@@ -231,8 +231,8 @@ export function useArchipelago() {
     });
 
     // Handle chat messages
-    client.messages.on('message', (content: string) => {
-      addLogMessage(content, 'chat');
+    client.messages.on('message', (text, nodes) => {
+      addLogMessage(nodes.map(node => node.text).join('') || text, 'chat');
     });
 
     // Handle disconnection
@@ -553,8 +553,8 @@ export function useArchipelago() {
       const errorMsg = e?.message ?? String(e);
       lastMessage.value = errorMsg;
       addLogMessage(`Connection error: ${errorMsg}`, 'error');
-      // Disable Archipelago mode on connection failure
-      items.disableArchipelagoMode();
+      // A failed connection must not reset the puzzle's lives or wallet.
+      items.archipelagoMode.value = false;
     }
   }
 

@@ -1,4 +1,4 @@
-import { computed, ref, onMounted, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   type Cell,
   type Clue,
@@ -29,7 +29,7 @@ export function useNonogram() {
   const bank = useGridBank();
   watch(forceUniqueSolution, (on) => { if (on) bank.ensureBankLoaded(); }, { immediate: true });
 
-  // SSR-safe deterministic initial state
+  // Default grids used when no valid saved puzzle exists in localStorage
   const solution = usePersistentRef('nonogram_solution', makeGrid(5, 5, 0 as Cell));
   const player = usePersistentRef('nonogram_player', makeGrid(5, 5, 'empty'));
 
@@ -114,12 +114,16 @@ export function useNonogram() {
     player.value = newPlayer;
   }
 
-  // Generate only on client to avoid hydration mismatch
-  onMounted(() => {
-    newRandom(rows.value, cols.value);
-  });
+  // Both grids are persisted independently. Reject incomplete or mismatched saves.
+  const valid = (grid: unknown, allowed: unknown[]) =>
+    Array.isArray(grid) && grid.length === rows.value &&
+    grid.every(row => Array.isArray(row) && row.length === cols.value && row.every(cell => allowed.includes(cell)));
+  const restored = valid(solution.value, [0, 1]) && solution.value.some(row => row.includes(1)) &&
+    valid(player.value, ['empty', 'fill', 'x', 'maybe']);
+  if (!restored) newRandom(rows.value, cols.value);
 
   return {
+    restored,
     rows,
     cols,
     fillRate,

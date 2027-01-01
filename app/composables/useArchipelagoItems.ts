@@ -286,7 +286,7 @@ export function useArchipelagoItems() {
 
   // Coins system
   const startingCoins = usePersistentRef('ap_startingCoins', 5); // Starting coins (configurable)
-  const coins = usePersistentRef('ap_coins', 0); // Current coins
+  const coins = usePersistentRef('ap_coins', startingCoins.value); // Current coins
   const coinsPerBundle = usePersistentRef('ap_coinsPerBundle', 5); // Coins received from AP bundle (configurable)
   const unlimitedCoins = usePersistentRef('ap_unlimitedCoins', false); // Setting for unlimited coins (independent of AP mode)
 
@@ -1287,11 +1287,6 @@ export function useArchipelagoItems() {
       .filter((sz) => PUZZLE_COUNTS[sz] > 0)
       .map((sz) => ({ size: sz, done: puzzlesCompleted[sz], total: PUZZLE_COUNTS[sz] })),
   );
-
-  // Start in free play mode by default (only if not already in archipelago mode)
-  if (!archipelagoMode.value) {
-    disableArchipelagoMode();
-  }
 
   return {
     // State

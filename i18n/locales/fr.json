@@ -117,6 +117,7 @@
     "playerName": "Nom du joueur",
     "password": "Mot de passe",
     "useSecure": "Utiliser une connexion sécurisée",
+    "rememberPassword": "Mémoriser le mot de passe au rechargement dans cet onglet",
     "phHost": "localhost",
     "phPort": "38281",
     "phPlayer": "Votre nom de joueur",

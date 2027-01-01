@@ -8,11 +8,14 @@
   import { useNonogram } from '~/composables/useNonogram';
   import { useArchipelago } from '~/composables/useArchipelago';
   import { AP_ITEMS } from '~/composables/useArchipelagoItems';
-  import { clearAllPersistence } from '~/composables/usePersistence';
+  import { clearAllPersistence, usePersistentRef } from '~/composables/usePersistence';
 
   const { t } = useI18n();
+  const resumeKey = 'nonogram_ap_resume';
+  const rememberPassword = ref(false);
 
   const {
+    restored,
     rows,
     cols,
     fillRate,
@@ -73,9 +76,58 @@
   startVersionWatch();
 
   async function handleConnect() {
+    messageLog.value = [];
+    chatInput.value = '';
+    const target = {
+      host: host.value, port: port.value, secure: useSecureConnection.value, slot: slot.value,
+      password: rememberPassword.value ? password.value : '',
+    };
+    sessionStorage.removeItem(resumeKey);
     await checkVersion();
     await connect();
+    if (status.value === 'connected' && (!password.value || rememberPassword.value)) {
+      sessionStorage.setItem(resumeKey, JSON.stringify(target));
+    }
   }
+
+  watch([host, port, slot, useSecureConnection], () => {
+    password.value = '';
+    rememberPassword.value = false;
+  }, { flush: 'sync' });
+
+  function disconnectSession() {
+    flushGridSave();
+    sessionStorage.removeItem(resumeKey);
+    disconnect();
+    password.value = '';
+    rememberPassword.value = false;
+  }
+
+  onMounted(() => {
+    const saved = sessionStorage.getItem(resumeKey);
+    if (!saved) return;
+    let target: {
+      host: string;
+      port: number;
+      secure: boolean;
+      slot: string;
+      password: string;
+    };
+    try {
+      target = JSON.parse(saved);
+    } catch {
+      sessionStorage.removeItem(resumeKey);
+      return;
+    }
+    if (!target || typeof target !== 'object') return;
+    host.value = target.host;
+    port.value = target.port;
+    useSecureConnection.value = target.secure;
+    slot.value = target.slot;
+    password.value = target.password;
+    rememberPassword.value = !!target.password;
+    void handleConnect();
+  });
 
   // Apply the seed's "force unique solution" default (host YAML choice) on connect. The in-app
   // toggle stays user-editable afterward; uniqueness only affects local puzzle generation, never
@@ -91,7 +143,7 @@
   // Compute the latest item message (sent or received)
   const latestItemMessage = computed(() => {
     const messages = messageLog?.value ?? [];
-    return messages.length > 0 ? (messages[messages.length - 1]?.text.replaceAll(',', ' ') ?? '') : '';
+    return messages.length > 0 ? (messages[messages.length - 1]?.text ?? '') : '';
   });
 
   // Loading state - start as true on server, will be set false on client after hydration
@@ -173,8 +225,7 @@
 
     // Wait for next tick after mount to ensure hydration is complete
     nextTick(() => {
-      // Generate a fresh puzzle to ensure clean state
-      newRandom(rows.value, cols.value);
+      if (restored) recomputeCompletedLines();
       // Baseline the checks already unlocked for the first puzzle of the session
       snapshotChecksBaseline();
       measureControls();
@@ -249,7 +300,7 @@
     cursorR.value = Math.min(cursorR.value, Math.max(0, rows.value - 1));
     cursorC.value = Math.min(cursorC.value, Math.max(0, cols.value - 1));
   });
-  const coinsPerLine = ref(0); // Coins earned per completed row/column
+  const coinsPerLine = usePersistentRef('coins_per_line', 0); // Coins earned per completed row/column
 
   // Computed values that combine user preferences with unlock state
   const effectiveShowMistakes = computed(() => showMistakes.value); // Always available, just a preference
@@ -997,6 +1048,7 @@
 
     if (confirmed) {
       // Clear persistence
+      disconnectSession();
       clearAllPersistence();
 
       // Reset all game state
@@ -1092,6 +1144,13 @@
     });
   };
 
+  watch(() => messageLog.value.at(-1), () => {
+    const el = chatLogContainer.value;
+    if (el && el.scrollHeight - el.clientHeight - el.scrollTop < 50) {
+      nextTick(() => { el.scrollTop = el.scrollHeight; });
+    }
+  });
+
   // Auto-scroll chat to the bottom when it becomes visible
   watch([activeTab, activeMobileTab, isMobile], () => {
     if (showChatArea.value) {
@@ -1104,7 +1163,7 @@
   });
 
   /** Keep rows & cols equal */
-  const lockSize = ref(true);
+  const lockSize = ref(rows.value === cols.value);
 
   // Computed values for the inputs to ensure proper reactivity
   const rowsInput = computed({
@@ -1301,11 +1360,27 @@
   }
 
   // Persist the current grid to the server (debounced) whenever it changes while connected.
+  // Flush any pending save on pagehide/disconnect so reloads never drop the final edit while
+  // keeping the server authoritative across devices.
   let gridSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  function flushGridSave() {
+    if (!gridSaveTimer) return;
+    clearTimeout(gridSaveTimer);
+    gridSaveTimer = null;
+    if (status.value === 'connected') saveGridState(buildGridBlob());
+  }
   watch([player, solution], () => {
     if (status.value !== 'connected') return;
     if (gridSaveTimer) clearTimeout(gridSaveTimer);
-    gridSaveTimer = setTimeout(() => { saveGridState(buildGridBlob()); }, 800);
+    gridSaveTimer = setTimeout(() => {
+      gridSaveTimer = null;
+      saveGridState(buildGridBlob());
+    }, 800);
+  });
+  onMounted(() => window.addEventListener('pagehide', flushGridSave));
+  onBeforeUnmount(() => {
+    window.removeEventListener('pagehide', flushGridSave);
+    flushGridSave();
   });
 
   // When Archipelago mode is enabled, generate a new puzzle so user doesn't see the hints
@@ -2387,6 +2462,10 @@
                   <div class="space-y-1">
                     <label class="text-xs font-medium text-neutral-300">{{ $t('ap.password') }}</label>
                     <input v-model="password" type="password" class="input-field" :placeholder="$t('ap.phPassword')" />
+                    <label v-if="password" class="flex gap-2 items-center text-xs text-neutral-300">
+                      <input type="checkbox" v-model="rememberPassword" class="checkbox-field" />
+                      {{ $t('ap.rememberPassword') }}
+                    </label>
                   </div>
                   <div class="flex items-center gap-3 pt-2">
                     <input type="checkbox" v-model="useSecureConnection" class="checkbox-field" id="secure-connection" />
@@ -2399,7 +2478,7 @@
                   <button class="btn-primary flex-1" @click="handleConnect()" :disabled="status === 'connected' || status === 'connecting'">
                     {{ status === 'connecting' ? $t('ap.connecting') : $t('ap.connect') }}
                   </button>
-                  <button class="btn-secondary" @click="disconnect()" :disabled="status !== 'connected'">{{ $t('ap.disconnect') }}</button>
+                  <button class="btn-secondary" @click="disconnectSession()" :disabled="status !== 'connected'">{{ $t('ap.disconnect') }}</button>
                 </div>
 
                 <div v-if="lastMessage" class="mt-4 p-3 bg-neutral-900/50 rounded-lg border border-neutral-600">
@@ -2512,7 +2591,7 @@
                   }"
                 >
                   <span class="text-neutral-600 mr-2">{{ msg.time.toLocaleTimeString() }}</span>
-                  {{ msg.text.replaceAll(',', ' ') }}
+                  {{ msg.text }}
                 </div>
               </div>
             </div>

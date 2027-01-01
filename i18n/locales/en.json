@@ -117,6 +117,7 @@
     "playerName": "Player Name",
     "password": "Password",
     "useSecure": "Use secure connection",
+    "rememberPassword": "Remember Password for Refresh in This Tab",
     "phHost": "localhost",
     "phPort": "38281",
     "phPlayer": "Your player name",
