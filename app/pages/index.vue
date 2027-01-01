@@ -8,7 +8,8 @@
   import { useNonogram } from '~/composables/useNonogram';
   import { useArchipelago } from '~/composables/useArchipelago';
   import { AP_ITEMS } from '~/composables/useArchipelagoItems';
-  import { clearAllPersistence } from '~/composables/usePersistence';
+  import { clearAllPersistence, useConfigRef } from '~/composables/usePersistence';
+  import { useTheme } from '~/composables/useTheme';
 
   const { t } = useI18n();
 
@@ -105,9 +106,9 @@
   // resizeReady gates stored px sizes until after mount; defaults match SSR so no hydration mismatch.
   const resizeReady = ref(false);
   const optionsRegionEl = ref<HTMLElement | null>(null);
-  const optionsPanelWidth = usePersistentRef('layout_optionsWidth', 600); // px: width of the right options region
-  const shopWidth = usePersistentRef('layout_shopWidth', 300); // px: width of the shop within the top area
-  const logHeight = usePersistentRef('layout_logHeight', 200); // px: height of the bottom log strip
+  const optionsPanelWidth = useConfigRef('layout_optionsWidth', 600, 'nonogram_layout_optionsWidth'); // px: width of the right options region
+  const shopWidth = useConfigRef('layout_shopWidth', 300, 'nonogram_layout_shopWidth'); // px: width of the shop within the top area
+  const logHeight = useConfigRef('layout_logHeight', 200, 'nonogram_layout_logHeight'); // px: height of the bottom log strip
 
   // bounds (px) to keep every panel usable
   const MIN_OPTIONS = 360;
@@ -196,7 +197,19 @@
   const checkPulse = ref(false);
   const autoX = ref(true);
   const greyCompletedHints = ref(true);
-  const highlightLines = ref(true); // Highlight active row/column + clues (D-pad cursor and mouse hover)
+  const theme = useTheme();
+  const clueSize = useConfigRef('clue_font_size', 100, 'nonogram_clue_font_size');
+  const uiSize = useConfigRef('ui_font_size', 100, 'nonogram_ui_font_size');
+  useHead(() => ({
+    bodyAttrs: {
+      'data-palette': theme.active.value,
+      style: {
+        '--ui-scale': String(uiSize.value / 100),
+        ...theme.uiVars.value,
+      },
+    },
+  }));
+  const highlightLines = useConfigRef('board_guides', true, 'nonogram_board_guides'); // Highlight active row/column + clues (D-pad cursor and mouse hover)
   const showDebugGrid = ref(false);
   // Debug: simulate Archipelago slot_data options without generating a seed
   const simAutoX = ref(true);
@@ -1655,6 +1668,7 @@
                   v-if="isClientReady"
                   :rows="rows"
                   :cols="cols"
+                  :clue-size="clueSize"
                   :row-clues="rowClueNumbers"
                   :col-clues="colClueNumbers"
                   :player="player"
@@ -1671,6 +1685,7 @@
                   :mobile-cell-mode="mobileCellMode"
                   :cursor-row="isMobile ? cursorR : -1"
                   :cursor-col="isMobile ? cursorC : -1"
+                  :style="theme.boardStyle.value"
                   :highlight-lines="highlightLines"
                   :reserved-bottom="controlsReserve"
                   :disabled="gameOver && !solved"
@@ -2068,10 +2083,26 @@
               <!-- Appearance & Language -->
               <section class="space-y-3">
                 <h3 class="section-heading">{{ $t('settings.appearance') }}</h3>
-                <div class="bg-neutral-800/30 rounded-sm p-4 flex flex-row gap-3 items-start">
+                <div class="bg-neutral-800/30 rounded-sm p-3 flex flex-wrap gap-2 items-start">
                   <LanguageSwitcher />
-                  <ThemePicker />
                 </div>
+                <div class="space-y-3 rounded-md bg-neutral-800/30 p-3 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-semibold text-sm">{{ $t('textSize.title') }}</h3>
+                    <button type="button" class="text-cyan-300" @click="clueSize = uiSize = 100">{{ $t('textSize.reset') }}</button>
+                  </div>
+                  <div>
+                    <div class="flex justify-between gap-2"><label for="clue-size">{{ $t('textSize.clueSize') }}</label><output for="clue-size">{{ clueSize }}%</output></div>
+                    <input id="clue-size" type="range" min="75" max="150" step="5" v-model.number="clueSize"
+                      :aria-valuetext="clueSize + '%'" class="block mt-1 w-full cursor-pointer accent-cyan-300" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between gap-2"><label for="ui-size">{{ $t('textSize.uiSize') }}</label><output for="ui-size">{{ uiSize }}%</output></div>
+                    <input id="ui-size" type="range" min="80" max="130" step="5" v-model.number="uiSize"
+                      :aria-valuetext="uiSize + '%'" class="block mt-1 w-full cursor-pointer accent-cyan-300" />
+                  </div>
+                </div>
+                <ThemePicker v-model="highlightLines" :clue-size="clueSize" />
               </section>
 
               <!-- Archipelago Mode Indicator -->
@@ -2250,11 +2281,6 @@
                     <label class="flex items-center gap-3 cursor-pointer group">
                       <input type="checkbox" v-model="dragPainting" class="checkbox-field" />
                       <span class="text-sm text-neutral-200 group-hover:text-white transition-colors flex items-center gap-2">{{ $t('controls.clickDrag') }}</span>
-                    </label>
-
-                    <label class="flex items-center gap-3 cursor-pointer group">
-                      <input type="checkbox" v-model="highlightLines" class="checkbox-field" />
-                      <span class="text-sm text-neutral-200 group-hover:text-white transition-colors flex items-center gap-2">{{ $t('settings.highlightLines') }}</span>
                     </label>
                   </div>
                 </section>

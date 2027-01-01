@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+@theme {
+  --text-2xs: 0.8125rem;
+  --text-2xs--line-height: 1.35;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4;
+}
+
 /* Base styles */
 :root {
   /* Default theme - High Contrast */
@@ -98,7 +107,8 @@ body {
     var(--color-surface-bg-gradient-end) 100%
   );
   background-attachment: fixed;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Component styles */
@@ -180,7 +190,7 @@ body {
 }
 
 .tab-button {
-  @apply flex-1 px-3 py-2 text-xs font-medium transition-all duration-200;
+  @apply flex-1 px-1.5 py-2 text-xs font-semibold transition-all duration-200;
 }
 
 .tab-button:hover {
@@ -446,4 +456,88 @@ button {
 
 button:disabled {
   cursor: not-allowed;
+}
+
+/* Keep the puzzle, panels, and teleported menus on the same palette. */
+body[data-palette] {
+  color-scheme: dark;
+  /* Scale typography without changing rem-based controls or board geometry. */
+  --text-base: calc(1rem * var(--ui-scale, 1));
+  --text-2xs: calc(var(--text-base) * 0.8125);
+  --text-xs: calc(var(--text-base) * 0.875);
+  --text-sm: calc(var(--text-base) * 0.9375);
+  --text-lg: calc(var(--text-base) * 1.125);
+  --text-xl: calc(var(--text-base) * 1.25);
+  --text-2xl: calc(var(--text-base) * 1.5);
+  --text-3xl: calc(var(--text-base) * 1.875);
+  font-size: var(--text-base);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  --color-neutral-950: var(--ui-bg);
+  --color-neutral-900: color-mix(in srgb, var(--ui-text) 5%, var(--ui-bg));
+  --color-neutral-800: color-mix(in srgb, var(--ui-text) 10%, var(--ui-bg));
+  --color-neutral-700: color-mix(in srgb, var(--ui-text) 22%, var(--ui-bg));
+  --color-neutral-600: color-mix(in srgb, var(--ui-text) 42%, var(--ui-bg));
+  --color-neutral-500: color-mix(in srgb, var(--ui-text) 62%, var(--ui-bg));
+  --color-neutral-400: color-mix(in srgb, var(--ui-text) 74%, var(--ui-bg));
+  --color-neutral-300: color-mix(in srgb, var(--ui-text) 86%, var(--ui-bg));
+  --color-neutral-200: color-mix(in srgb, var(--ui-text) 94%, var(--ui-bg));
+  --color-neutral-100: var(--ui-text);
+  --color-body-bg: var(--ui-bg);
+  --color-text-primary: var(--ui-text);
+  --color-text-muted: var(--color-neutral-400);
+  --color-section-heading: var(--ui-guide);
+  --color-tab-inactive-text: var(--color-neutral-400);
+  --color-tab-inactive-bg: var(--color-neutral-800);
+  --color-border-primary: var(--color-neutral-700);
+  --color-glass-border: var(--color-neutral-700);
+  --color-glass-bg: var(--color-neutral-900);
+  --color-primary-color: var(--ui-guide);
+  --color-primary-hover: color-mix(in srgb, var(--ui-guide), var(--ui-text) 20%);
+  --color-btn-primary-bg: var(--ui-guide);
+  --color-btn-primary-hover: var(--color-primary-hover);
+  --color-btn-primary-text: var(--ui-bg);
+  --color-btn-secondary-bg: var(--color-neutral-800);
+  --color-btn-secondary-hover: var(--color-neutral-700);
+  --color-btn-secondary-border: var(--color-neutral-700);
+  --color-btn-secondary-text: var(--ui-text);
+  --color-input-bg: var(--ui-bg);
+  --color-input-text: var(--ui-text);
+  --color-input-placeholder: var(--color-neutral-500);
+  --color-input-border: var(--color-neutral-700);
+  --color-scrollbar-thumb: var(--color-neutral-600);
+  --color-scrollbar-thumb-hover: var(--color-neutral-500);
+  --color-scrollbar-track: var(--color-neutral-900);
+  --color-cyan-300: var(--ui-guide);
+  --color-sky-400: var(--ui-guide);
+}
+body[data-palette="Contrast"] {
+  --color-neutral-700: #797979;
+}
+body[data-palette="Paper"] {
+  color-scheme: light;
+  --color-neutral-500: color-mix(in srgb, var(--ui-text) 68%, var(--ui-bg));
+  --color-amber-50: #613504;
+  --color-amber-100: #613504;
+  --color-amber-200: #753c00;
+  --color-amber-300: #864300;
+  --color-amber-400: #864300;
+  --color-blue-300: #214d90;
+  --color-purple-300: #733daa;
+  --color-purple-400: #613393;
+  --color-fuchsia-300: #80277b;
+  --color-lime-300: #33620d;
+  --color-lime-400: #33620d;
+  --color-emerald-300: #12613e;
+  --color-red-200: #86152b;
+  --color-red-300: #a11b35;
+  --color-red-400: #a11b35;
+  --color-rose-300: #ab173f;
+  --color-cyan-400: #005983;
+}
+body[data-palette="Paper"] :is(.text-white, .text-white\/70):not([class*="bg-lime-"], [class*="bg-red-"], [class*="bg-sky-"]) {
+  color: var(--ui-text);
+}
+.tab-button.active {
+  box-shadow: inset 0 -2px var(--ui-guide);
 }

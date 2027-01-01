@@ -193,19 +193,30 @@
     "streakReset": "Flawless streak reset to 0",
     "total": "total: {n}"
   },
+  "textSize": {
+    "title": "Text Size",
+    "reset": "Reset",
+    "clueSize": "Clue Size",
+    "uiSize": "UI Text Size"
+  },
   "theme": {
-    "choose": "Choose Theme",
-    "openTitle": "Open theme selector",
-    "selectAria": "Select color theme",
-    "closeAria": "Close theme menu",
-    "menuAria": "Theme selection menu",
-    "names": {
-      "default": "Dark (Default)",
-      "max-contrast": "High Contrast"
-    },
-    "descs": {
-      "default": "Nice for the eyes",
-      "max-contrast": "High contrast colors for maximum visibility"
+    "title": "Theme",
+    "reset": "Reset Colors",
+    "guides": "Row and column guides",
+    "strength": "Strength",
+    "customize": "Customize {preset}",
+    "labels": {
+      "empty": "Background",
+      "fill": "Fill",
+      "grid": "Grid",
+      "guide": "Guides",
+      "cursor": "Cursor",
+      "cross": "Cross",
+      "auto": "Auto cross",
+      "clue": "Clues",
+      "complete": "Completed",
+      "mark": "Maybe Mark",
+      "mistake": "Mistakes"
     }
   },
   "checks": {

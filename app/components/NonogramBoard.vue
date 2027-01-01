@@ -3,6 +3,8 @@
   import type { Cell, Mark } from '~/utils/nonogram';
 
   const props = defineProps<{
+    preview?: boolean; // Compact fixed-size board for Settings live color preview
+    clueSize?: number; // Clue font size percentage (75–150)
     rows: number;
     cols: number;
     rowClues: number[][];
@@ -112,6 +114,7 @@
   // (cells + clues, both axes) stays visible without scrolling, whatever the grid size.
   const CELL_FLOOR = 6;
   const cellSize = computed(() => {
+    if (props.preview) return 24;
     const count = Math.max(props.rows, props.cols);
     const desktop = windowWidth.value >= 1024;
 
@@ -136,6 +139,13 @@
     const ideal = Math.floor(Math.min(byWidth, byHeight, cap));
     return Math.max(CELL_FLOOR, ideal);
   });
+
+  const clueFont = computed(() => {
+    const scale = (props.clueSize ?? 100) / 100;
+    return Math.min(cellSize.value * 0.8, Math.min(40, Math.max(12, cellSize.value * 0.42)) * scale);
+  });
+  const rowStep = computed(() => Math.max(16, cellSize.value * 0.6, clueFont.value * 1.3));
+  const colStep = computed(() => Math.max(14, cellSize.value * 0.5, clueFont.value * 1.15));
 
   const groupSize = 5;
   const padPx = 8; // matches p-2 = 0.5rem = 8px
@@ -214,7 +224,7 @@
     xhairH.value = { left: '0px', top: `${cy}px`, width: `${root.width}px`, height: `${cs}px` };
   }
   watch(
-    [xRow, xCol, cellSize, xhairOn, () => props.rows, () => props.cols],
+    [xRow, xCol, cellSize, clueFont, xhairOn, () => props.rows, () => props.cols],
     () => void nextTick(measureXhair),
     { immediate: true },
   );
@@ -396,8 +406,9 @@
 <template>
   <div
     ref="rootEl"
-    class="select-none relative"
+    class="select-none relative board-surface"
     :style="{
+      '--clue-font': `${clueFont}px`,
       '--cell': `${cellSize}px`,
       display: 'inline-block',
       minWidth: 'max-content',
@@ -416,8 +427,8 @@
       <div
         class="bg-neutral-950/40 border border-neutral-900 invisible"
         :style="{
-          width: `calc(${rowDepth} * max(16px, ${cellSize * 0.6}px))`,
-          height: `calc(${colDepth} * max(14px, ${cellSize * 0.5}px))`,
+          width: `${rowDepth * rowStep}px`,
+          height: `${colDepth * colStep}px`,
         }"
       />
 
@@ -427,14 +438,14 @@
           class="grid"
           :style="{
             gridTemplateColumns: `repeat(${cols}, var(--cell))`,
-            gridTemplateRows: `repeat(${colDepth}, minmax(14px, calc(var(--cell) * 0.5)))`,
+            gridTemplateRows: `repeat(${colDepth}, ${colStep}px)`,
           }"
         >
           <template v-for="i in colDepth" :key="`row-${i}`">
             <div
               v-for="c in cols"
               :key="`col-${c}-r-${i}`"
-              class="flex items-end justify-center text-[11px] leading-none"
+              class="flex items-center justify-center board-clue leading-none"
               :class="[
                 (() => {
                   const clueArray = colClues[c - 1];
@@ -475,14 +486,14 @@
           class="grid"
           :style="{
             gridTemplateRows: `repeat(${rows}, var(--cell))`,
-            gridTemplateColumns: `repeat(${rowDepth}, minmax(16px, calc(var(--cell) * 0.6)))`,
+            gridTemplateColumns: `repeat(${rowDepth}, ${rowStep}px)`,
           }"
         >
           <template v-for="r in rows" :key="`row-${r}`">
             <div
               v-for="i in rowDepth"
               :key="`row-${r}-c-${i}`"
-              class="flex items-center justify-end pr-1.5 text-[11px] leading-none"
+              class="flex items-center justify-center board-clue leading-none"
               :class="[
                 (() => {
                   const clueArray = rowClues[r - 1];
@@ -581,9 +592,9 @@
             <button
               v-for="idx in rows * cols"
               :key="idx"
-              class="flex items-center justify-center transition active:scale-[0.98]"
+              class="relative flex items-center justify-center transition active:scale-[0.98]"
               :class="{
-                'ring-2 ring-inset ring-amber-400 relative z-10':
+                'board-cursor':
                   cursorRow === Math.floor((idx - 1) / cols) && cursorCol === (idx - 1) % cols,
               }"
               :style="{
@@ -626,7 +637,8 @@
               </span>
               <span
                 v-else-if="player[Math.floor((idx - 1) / cols)]?.[(idx - 1) % cols] === 'maybe'"
-                class="text-sm font-bold text-sky-300/80"
+                class="text-sm font-bold"
+                :style="{ color: 'var(--board-mark, #7dd3fc)' }"
               >?</span>
             </button>
           </div>
@@ -640,12 +652,36 @@
 </template>
 
 <style scoped>
+.board-surface {
+  background: var(--board-empty, transparent);
+  border-radius: 5px;
+  isolation: isolate;
+}
+.board-clue {
+  font-family: Arial, Helvetica, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: var(--clue-font);
+}
+.board-cursor {
+  z-index: 4;
+}
+.board-cursor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: clamp(1px, calc(var(--cell) * 0.10), 4px) solid var(--board-cursor, #fbbf24);
+  border-radius: min(6px, calc(var(--cell) * 0.14));
+  background: color-mix(in srgb, var(--board-cursor, #fbbf24) 12%, transparent);
+}
 .xhair-clue {
-  font-weight: 600;
+  font-weight: 700;
+  text-shadow: var(--board-clue-shadow, none);
 }
 .xhair-strip {
   position: absolute;
-  background: rgba(251, 191, 36, 0.13);
+  background: var(--board-guide, rgba(251, 191, 36, 0.13));
   pointer-events: none;
   z-index: 0;
 }

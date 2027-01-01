@@ -6,6 +6,70 @@
 import { ref, watch, type Ref } from 'vue';
 
 const STORAGE_PREFIX = 'nonogram_';
+// UI/app preferences live in a single separate container so "Clear All Game Data" resets
+// save data without wiping theme colors, font sizes, or panel layout.
+const CONFIG_STORAGE_KEY = 'nonogram-config';
+
+function readConfigContainer(): Record<string, unknown> {
+  if (import.meta.server) return {};
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CONFIG_STORAGE_KEY) ?? 'null');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch (e) {
+    console.error(`Failed to load ${CONFIG_STORAGE_KEY} from localStorage:`, e);
+  }
+  return {};
+}
+
+/**
+ * Create a persisted UI config ref stored inside the shared `nonogram-config` container.
+ * Kept separate from `nonogram_*` save data so clearing game progress preserves preferences.
+ */
+export function useConfigRef<T>(key: string, defaultValue: T, legacyKey?: string) {
+  const loadFromConfig = (): T => {
+    if (import.meta.server) return defaultValue;
+    const container = readConfigContainer();
+    if (key in container && container[key] !== undefined) {
+      return container[key] as T;
+    }
+    if (legacyKey) {
+      try {
+        const legacy = localStorage.getItem(legacyKey);
+        if (legacy !== null) {
+          const parsed = JSON.parse(legacy) as T;
+          container[key] = parsed;
+          localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(container));
+          localStorage.removeItem(legacyKey);
+          return parsed;
+        }
+      } catch {
+        // Ignore corrupted legacy config key and fall back to default.
+      }
+    }
+    return defaultValue;
+  };
+
+  const value = ref<T>(loadFromConfig());
+
+  watch(
+    value,
+    (newVal) => {
+      if (import.meta.server) return;
+      try {
+        const container = readConfigContainer();
+        container[key] = newVal;
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(container));
+      } catch (e) {
+        console.error(`Failed to save ${key} to ${CONFIG_STORAGE_KEY}:`, e);
+      }
+    },
+    { deep: true },
+  );
+
+  return value;
+}
 
 interface PersistenceOptions {
   key: string;

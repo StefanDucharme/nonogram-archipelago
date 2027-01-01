@@ -1,9 +1,4 @@
 <script setup>
-  import { useTheme } from '~/composables/useTheme';
-  import { onMounted } from 'vue';
-
-  const { initializeTheme } = useTheme();
-
   useHead({
     script: [
       {
@@ -18,11 +13,6 @@
     window.$sleek = [];
     window.SLEEK_PRODUCT_ID = 235244264;
   }
-
-  // Initialize theme from localStorage
-  onMounted(() => {
-    initializeTheme();
-  });
 </script>
 
 <template>

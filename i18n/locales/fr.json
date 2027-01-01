@@ -193,19 +193,30 @@
     "streakReset": "Série sans faute remise à 0",
     "total": "total : {n}"
   },
+  "textSize": {
+    "title": "Taille du texte",
+    "reset": "Réinitialiser",
+    "clueSize": "Taille des indices",
+    "uiSize": "Taille du texte UI"
+  },
   "theme": {
-    "choose": "Choisir un thème",
-    "openTitle": "Ouvrir le sélecteur de thème",
-    "selectAria": "Sélectionner le thème de couleur",
-    "closeAria": "Fermer le menu des thèmes",
-    "menuAria": "Menu de sélection du thème",
-    "names": {
-      "default": "Sombre (défaut)",
-      "max-contrast": "Contraste élevé"
-    },
-    "descs": {
-      "default": "Agréable pour les yeux",
-      "max-contrast": "Couleurs à fort contraste pour une visibilité maximale"
+    "title": "Thème",
+    "reset": "Réinitialiser les couleurs",
+    "guides": "Guides de ligne et colonne",
+    "strength": "Intensité",
+    "customize": "Personnaliser {preset}",
+    "labels": {
+      "empty": "Fond",
+      "fill": "Remplissage",
+      "grid": "Grille",
+      "guide": "Guides",
+      "cursor": "Curseur",
+      "cross": "Croix",
+      "auto": "Croix auto",
+      "clue": "Indices",
+      "complete": "Complétés",
+      "mark": "Marque peut-être",
+      "mistake": "Erreurs"
     }
   },
   "checks": {
